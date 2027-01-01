@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import voluptuous as vol
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.typing import ConfigType
@@ -53,7 +59,10 @@ CARDS_FRONTEND_MODULE_URL = f"{CARDS_FRONTEND_URL}?v=4"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up integration-wide WebSocket and frontend resources."""
+    """Set up integration-wide actions, WebSocket and frontend resources."""
+    hass.services.async_register(
+        DOMAIN, "check_image_updates", _async_check_image_updates, schema=vol.Schema({})
+    )
     async_setup_websocket(hass)
     await hass.http.async_register_static_paths(
         [
@@ -68,6 +77,37 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     add_extra_js_url(hass, FRONTEND_MODULE_URL)
     add_extra_js_url(hass, CARDS_FRONTEND_MODULE_URL)
     return True
+
+
+async def _async_check_image_updates(call: ServiceCall) -> None:
+    """Scan all configured environments, refreshing each connection once."""
+    failures: list[str] = []
+    checked = False
+    for entry in call.hass.config_entries.async_entries(DOMAIN):
+        if entry.state is not ConfigEntryState.LOADED:
+            continue
+        coordinator: DockhandDataUpdateCoordinator = entry.runtime_data
+        environments = coordinator.data["environments"]
+        if not environments:
+            continue
+        checked = True
+        for env_id, env in environments.items():
+            try:
+                await coordinator.client.check_container_updates(env_id)
+            except DockhandApiError as err:
+                failures.append(f"{entry.title} / {env.get('name', env_id)} ({err})")
+        await coordinator.async_request_refresh()
+
+    if not checked:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_environments"
+        )
+    if failures:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="global_image_check_failed",
+            translation_placeholders={"failures": ", ".join(failures)},
+        )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DockhandConfigEntry) -> bool:

@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "एनवायरनमेंट {environment} के लिए इमेज अपडेट जाँच विफल हुई: {error}"
+    },
+    "no_environments": {
+      "message": "कोई Dockhand परिवेश लोड नहीं है।"
+    },
+    "global_image_check_failed": {
+      "message": "{failures} के लिए इमेज अपडेट की जाँच विफल हुई।"
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "इमेज अपडेट जाँचें"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "इमेज अपडेट जाँचें",
+      "description": "सभी कॉन्फ़िगर किए गए Dockhand परिवेशों में सभी कंटेनरों के इमेज अपडेट बिना इंस्टॉल किए जाँचता है।"
     }
   }
 }

@@ -1,5 +1,7 @@
 homeassistant==2026.8.3
 home-assistant-frontend==20260729.7
+# Match the Bluetooth fixture used by Home Assistant 2026.8.3.
+habluetooth==6.26.5
 pytest-homeassistant-custom-component==0.13.357
 pytest-cov==7.1.0
 mypy==2.3.1

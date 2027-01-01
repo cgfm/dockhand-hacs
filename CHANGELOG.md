@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Releases use `vMAJOR.MI
 
 ### Added
 
+- Added the `dockhand.check_image_updates` action to check all configured environments across loaded Dockhand connections without installing updates.
+
 - Native stack **Start**, **Stop**, **Restart** and **Redeploy** button entities, exposed in both the Stack Card and the Overview Card's stack mode.
 
 ### Changed

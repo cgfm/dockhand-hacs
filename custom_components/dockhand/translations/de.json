@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "Image-Updates für Environment {environment} konnten nicht geprüft werden: {error}"
+    },
+    "no_environments": {
+      "message": "Keine Dockhand-Umgebungen geladen."
+    },
+    "global_image_check_failed": {
+      "message": "Die Prüfung auf Image-Updates ist für {failures} fehlgeschlagen."
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "Image-Updates prüfen"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "Image-Updates prüfen",
+      "description": "Prüft alle Container in allen eingerichteten Dockhand-Umgebungen auf Image-Updates, ohne sie zu installieren."
     }
   }
 }

@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "Failed to check image updates for environment {environment}: {error}"
+    },
+    "no_environments": {
+      "message": "No Dockhand environments are loaded."
+    },
+    "global_image_check_failed": {
+      "message": "Image update checks failed for {failures}."
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "Check image updates"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "Check image updates",
+      "description": "Checks all containers in all configured Dockhand environments for image updates without installing them."
     }
   }
 }

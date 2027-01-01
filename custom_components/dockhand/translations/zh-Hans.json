@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "检查环境 {environment} 的镜像更新失败：{error}"
+    },
+    "no_environments": {
+      "message": "未加载任何 Dockhand 环境。"
+    },
+    "global_image_check_failed": {
+      "message": "以下环境的镜像更新检查失败：{failures}。"
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "检查镜像更新"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "检查镜像更新",
+      "description": "检查所有已配置的 Dockhand 环境中所有容器的镜像更新，但不安装更新。"
     }
   }
 }

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, call, patch
 
+import pytest
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -20,6 +22,7 @@ from custom_components.dockhand import (
     async_migrate_entry,
     async_remove_entry,
 )
+from custom_components.dockhand.api import DockhandApiError
 from custom_components.dockhand.const import (
     CONF_PASSWORD,
     CONF_URL,
@@ -120,11 +123,11 @@ def _api_mocks() -> tuple[ExitStack, AsyncMock]:
     return stack, containers
 
 
-def _entry(hass: HomeAssistant) -> MockConfigEntry:
+def _entry(hass: HomeAssistant, entry_id: str = "entry-a") -> MockConfigEntry:
     """Add a normal 1.2 Dockhand entry."""
     entry = MockConfigEntry(
         domain=DOMAIN,
-        entry_id="entry-a",
+        entry_id=entry_id,
         version=1,
         minor_version=2,
         data={
@@ -236,3 +239,44 @@ async def test_config_entry_metadata_and_identity_store_migration(
         hass, STORAGE_VERSION, identity_storage_key(entry.entry_id)
     )
     assert await fresh_store.async_load() is None
+
+
+@pytest.mark.parametrize("fail_first", [False, True])
+async def test_global_image_check(hass: HomeAssistant, fail_first: bool) -> None:
+    """Scan every selected environment and refresh even after partial failure."""
+    first = _entry(hass)
+    second = _entry(hass, "entry-b")
+    mocks, _containers = _api_mocks()
+    with mocks:
+        assert await hass.config_entries.async_setup(first.entry_id)
+        await hass.async_block_till_done()
+        assert second.state is ConfigEntryState.LOADED
+        a, b = first.runtime_data, second.runtime_data
+        a.data["environments"][2] = {"id": 2, "name": "Remote"}
+        scan_a = mocks.enter_context(patch.object(a.client, "check_container_updates"))
+        scan_b = mocks.enter_context(patch.object(b.client, "check_container_updates"))
+        refresh_a = mocks.enter_context(patch.object(a, "async_request_refresh"))
+        refresh_b = mocks.enter_context(patch.object(b, "async_request_refresh"))
+        action = hass.services.async_call(DOMAIN, "check_image_updates", blocking=True)
+        if fail_first:
+            scan_a.side_effect = [DockhandApiError("offline"), {}]
+            with pytest.raises(HomeAssistantError) as error:
+                await action
+            assert "Local" in error.value.translation_placeholders["failures"]
+        else:
+            await action
+        assert scan_a.await_args_list == [call(1), call(2)]
+        scan_b.assert_awaited_once_with(1)
+        refresh_a.assert_awaited_once_with()
+        refresh_b.assert_awaited_once_with()
+
+
+async def test_image_check_after_unload(hass: HomeAssistant) -> None:
+    """The global action remains registered but skips unloaded entries."""
+    entry = _entry(hass)
+    mocks, _containers = _api_mocks()
+    with mocks:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(DOMAIN, "check_image_updates", blocking=True)

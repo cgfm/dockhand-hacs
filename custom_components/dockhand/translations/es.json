@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "No se pudieron comprobar las actualizaciones de imágenes del entorno {environment}: {error}"
+    },
+    "no_environments": {
+      "message": "No hay entornos Dockhand cargados."
+    },
+    "global_image_check_failed": {
+      "message": "Error al buscar actualizaciones para {failures}."
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "Comprobar actualizaciones de imágenes"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "Buscar actualizaciones de imágenes",
+      "description": "Busca actualizaciones de imágenes de todos los contenedores en todos los entornos Dockhand configurados sin instalarlas."
     }
   }
 }

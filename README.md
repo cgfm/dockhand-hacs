@@ -71,6 +71,14 @@ Recommended operation:
 
 Home Assistant does not install updates automatically, run a second periodic registry scheduler or fabricate version numbers for an `UpdateEntity`. Dockhand remains responsible for detection and installation, while Home Assistant provides status, automations and explicit user actions.
 
+To check all containers across all loaded Dockhand connections in one action, use the following in a script or automation. No target or parameters are required.
+
+```yaml
+- action: dockhand.check_image_updates
+```
+
+The action checks each environment in the latest Home Assistant snapshot, respecting each connection's environment selection. It requests a refresh once per connection. If a registry check fails, the remaining environments are still checked and the action reports the failures at the end. The action also reports an error if no environments are loaded.
+
 For example, notify a phone when Dockhand finds an image update:
 
 ```yaml

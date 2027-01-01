@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "Échec de la recherche de mises à jour d’images pour l’environnement {environment} : {error}"
+    },
+    "no_environments": {
+      "message": "Aucun environnement Dockhand chargé."
+    },
+    "global_image_check_failed": {
+      "message": "Échec de la vérification des mises à jour pour {failures}."
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "Rechercher les mises à jour d’images"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "Vérifier les mises à jour des images",
+      "description": "Recherche les mises à jour des images de tous les conteneurs de tous les environnements Dockhand configurés sans les installer."
     }
   }
 }

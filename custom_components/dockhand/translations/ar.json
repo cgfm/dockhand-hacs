@@ -87,6 +87,12 @@
     },
     "image_update_check_failed": {
       "message": "فشل التحقق من تحديثات الصور للبيئة {environment}: {error}"
+    },
+    "no_environments": {
+      "message": "لم يتم تحميل أي بيئة Dockhand."
+    },
+    "global_image_check_failed": {
+      "message": "فشل التحقق من تحديثات الصور لـ {failures}."
     }
   },
   "entity": {
@@ -185,6 +191,12 @@
       "check_image_updates": {
         "name": "التحقق من تحديثات الصور"
       }
+    }
+  },
+  "services": {
+    "check_image_updates": {
+      "name": "التحقق من تحديثات الصور",
+      "description": "يتحقق من تحديثات صور جميع الحاويات في كل بيئات Dockhand المهيأة دون تثبيتها."
     }
   }
 }
