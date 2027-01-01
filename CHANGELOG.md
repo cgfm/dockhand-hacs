@@ -4,10 +4,11 @@ All notable changes to this project are documented here. Releases use `vMAJOR.MI
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
 ### Added
 
 - Added the `dockhand.check_image_updates` action to check all configured environments across loaded Dockhand connections without installing updates.
-
 - Native stack **Start**, **Stop**, **Restart** and **Redeploy** button entities, exposed in both the Stack Card and the Overview Card's stack mode.
 
 ### Changed
@@ -100,7 +101,8 @@ Create a full Home Assistant backup before upgrading from 1.1.x. The registry mi
 
 - Initial published Dockhand integration release.
 
-[Unreleased]: https://github.com/cgfm/dockhand-hacs/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/cgfm/dockhand-hacs/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.1.0...v1.2.0
