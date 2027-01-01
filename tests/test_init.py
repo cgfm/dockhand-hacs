@@ -10,7 +10,9 @@ from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.script import Script
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -280,3 +282,104 @@ async def test_image_check_after_unload(hass: HomeAssistant) -> None:
         assert await hass.config_entries.async_unload(entry.entry_id)
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(DOMAIN, "check_image_updates", blocking=True)
+
+
+async def test_image_check_response_variable(hass: HomeAssistant) -> None:
+    """A subsequent HA script step can use the current scan despite failures."""
+    first = _entry(hass)
+    second = _entry(hass, "entry-b")
+    mocks, _containers = _api_mocks()
+    with mocks:
+        assert await hass.config_entries.async_setup(first.entry_id)
+        await hass.async_block_till_done()
+        a, b = first.runtime_data, second.runtime_data
+        a.data["environments"][2] = {"id": 2, "name": "Remote"}
+        b.data["environments"][1] = {"id": 1, "name": "Other"}
+        scan_a = mocks.enter_context(patch.object(a.client, "check_container_updates"))
+        scan_b = mocks.enter_context(patch.object(b.client, "check_container_updates"))
+        scan_a.side_effect = [
+            {
+                "total": 3,
+                "updatesFound": 1,
+                "results": [
+                    {"containerId": RUNTIME_A[:12], "hasUpdate": True},
+                    {"imageName": "unknown:1", "error": "secret upstream body"},
+                    {"containerId": RUNTIME_B, "hasUpdate": False},
+                ],
+            },
+            DockhandApiError("offline"),
+        ]
+        scan_b.return_value = {
+            "total": 1,
+            "updatesFound": 1,
+            "results": [
+                {
+                    "containerName": "/worker",
+                    "currentImage": "example/worker:2",
+                    "hasUpdate": True,
+                    "labels": {"password": "secret"},
+                }
+            ],
+        }
+        script = Script(
+            hass,
+            cv.SCRIPT_SCHEMA(
+                [
+                    {
+                        "action": "dockhand.check_image_updates",
+                        "response_variable": "dockhand_result",
+                    },
+                    {
+                        "stop": "Return scan results",
+                        "response_variable": "dockhand_result",
+                    },
+                ]
+            ),
+            "Image checks",
+            "script",
+        )
+        result = await script.async_run()
+        assert result is not None
+        assert result.service_response == {
+            "total": 4,
+            "updates_found": 2,
+            "environments_checked": 2,
+            "errors": [
+                f"{first.title} / Local (image check failed: unknown:1)",
+                f"{first.title} / Remote (offline)",
+            ],
+            "updates": [
+                {"container": "web", "environment": "Local", "image": "example/web:1"},
+                {
+                    "container": "worker",
+                    "environment": "Other",
+                    "image": "example/worker:2",
+                },
+            ],
+        }
+
+
+async def test_image_check_empty_response(hass: HomeAssistant) -> None:
+    """Distinguish a successful negative scan from a missing environment."""
+    entry = _entry(hass)
+    mocks, _containers = _api_mocks()
+    with mocks:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        scan = mocks.enter_context(
+            patch.object(entry.runtime_data.client, "check_container_updates")
+        )
+        scan.return_value = {"total": 1, "updatesFound": 0, "results": []}
+        assert await hass.services.async_call(
+            DOMAIN, "check_image_updates", blocking=True, return_response=True
+        ) == {
+            "total": 1,
+            "updates_found": 0,
+            "environments_checked": 1,
+            "errors": [],
+            "updates": [],
+        }
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        response = await hass.services.async_call(
+            DOMAIN, "check_image_updates", blocking=True, return_response=True
+        )
+        assert response and response["errors"] and not response["environments_checked"]

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Releases use `vMAJOR.MI
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
+### Added
+
+- Dockhand 1.6.0 supports an optional `response_variable` for `dockhand.check_image_updates`. Automations can use scan totals, container details and errors from the same run. Calls without a response keep their previous behavior.
+
 ## [1.5.0] - 2027-01-01
 
 ### Added
@@ -101,7 +107,8 @@ Create a full Home Assistant backup before upgrading from 1.1.x. The registry mi
 
 - Initial published Dockhand integration release.
 
-[Unreleased]: https://github.com/cgfm/dockhand-hacs/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/cgfm/dockhand-hacs/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/cgfm/dockhand-hacs/compare/v1.2.0...v1.3.0

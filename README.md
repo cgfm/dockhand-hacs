@@ -31,7 +31,7 @@ A local-polling Home Assistant custom integration for monitoring and controlling
 
 ## Features
 
-Version 1.5.0 adds the global `dockhand.check_image_updates` action, stack controls and improved card sizing in Sections dashboards. Version 1.4.0 introduced a discoverable dashboard suite with dedicated environment, container and stack cards, visual editors and Sections-aware sizing. Version 1.3.0 introduced administrator-only, on-demand live container logs through the [**Dockhand Logs Card**](#dashboard-card-live-container-logs) and Dockhand-native image-update detection without requiring DIUN. These features keep Dockhand responsible for Docker access while Home Assistant provides a secure display and explicit user actions.
+Version 1.6.0 adds optional scan results for scripts and automations. Version 1.5.0 introduced the global `dockhand.check_image_updates` action, stack controls and improved card sizing in Sections dashboards. Version 1.4.0 introduced a discoverable dashboard suite with dedicated environment, container and stack cards, visual editors and Sections-aware sizing. Version 1.3.0 introduced administrator-only, on-demand live container logs through the [**Dockhand Logs Card**](#dashboard-card-live-container-logs) and Dockhand-native image-update detection without requiring DIUN. These features keep Dockhand responsible for Docker access while Home Assistant provides a secure display and explicit user actions.
 
 Each Dockhand environment is represented as a parent device. Stacks and containers are linked to their environment as child devices.
 
@@ -77,7 +77,45 @@ To check all containers across all loaded Dockhand connections in one action, us
 - action: dockhand.check_image_updates
 ```
 
-The action checks each environment in the latest Home Assistant snapshot, respecting each connection's environment selection. It requests a refresh once per connection. If a registry check fails, the remaining environments are still checked and the action reports the failures at the end. The action also reports an error if no environments are loaded.
+The action checks each environment in the latest Home Assistant snapshot, respecting each connection's environment selection. It requests a refresh once per connection. Without a response variable, the action still raises an error if no environments are loaded or an environment check fails. It finishes the other checks first.
+
+### Using the scan results in an automation
+
+Set `response_variable` on the action to use the current scan in later steps. This example checks every hour and reports available updates or errors.
+
+```yaml
+alias: Dockhand hourly image check
+triggers:
+  - trigger: time_pattern
+    minutes: 0
+actions:
+  - action: dockhand.check_image_updates
+    response_variable: dockhand_result
+  - condition: template
+    value_template: "{{ dockhand_result.updates_found > 0 or dockhand_result.errors | count > 0 }}"
+  - action: persistent_notification.create
+    data:
+      title: Dockhand image check
+      message: |
+        Updates found: {{ dockhand_result.updates_found }}
+        {% for update in dockhand_result.updates %}
+        - {{ update.container }} ({{ update.environment }}) {{ update.image }}
+        {% endfor %}
+        {% for error in dockhand_result.errors %}
+        - {{ error }}
+        {% endfor %}
+mode: single
+```
+
+| Response field | Meaning |
+| --- | --- |
+| `total` | Sum of the totals reported by successful environment requests. |
+| `updates_found` | Sum of Dockhand's update counts for those requests. |
+| `environments_checked` | Number of environments that returned a valid scan response. |
+| `updates` | Positive results with `container`, `environment` and `image`. An ID substitutes for a missing container name. Unavailable details are empty strings. |
+| `errors` | List of messages for failed environments, individual image errors or no loaded environments. Empty on success. |
+
+When a response is requested, check `errors` even if `updates_found` is zero. Failed checks return errors alongside any successful results so the next step can handle them. Counts come directly from Dockhand and can exceed the number of detailed results if the server omits individual records.
 
 For example, notify a phone when Dockhand finds an image update:
 
